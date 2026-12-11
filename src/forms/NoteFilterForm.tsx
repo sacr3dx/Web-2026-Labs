@@ -1,53 +1,26 @@
-import { useEffect, useState } from "react"
-
 interface Props {
-  onFilterChange: (
-    filter: string,
-    foo: (params: URLSearchParams) => void
-  ) => void
-  onTagsChange: (tags: string[]) => void
+  search: string
+  onSearchChange: (search: string) => void
+  showHidden: boolean
+  onShowHiddenChange: (showHidden: boolean) => void
+  sort: string
+  onSortChange: (sort: string) => void
   tags: string[]
+  selectedTags: string[]
+  onTagsChange: (tags: string[]) => void
 }
 
 export default function NoteFilterForm({
-  onFilterChange,
-  onTagsChange,
+  search,
+  onSearchChange,
+  showHidden,
+  onShowHiddenChange,
+  sort,
+  onSortChange,
   tags,
+  selectedTags,
+  onTagsChange,
 }: Props) {
-  const [search, setSearch] = useState("")
-  const handleSearchChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    setSearch(e.target.value)
-    onFilterChange("search", (params) => {
-      const value = e.target.value.trim()
-      if (value) {
-        params.set("title:contains", e.target.value.trim())
-      }
-    })
-  }
-
-  const [tagsShow, setTagsShow] = useState<string[]>([])
-  const selectedTags = tagsShow.filter((tag) =>
-    tags.includes(tag)
-  )
-
-  const [showHidden, setShowHidden] = useState(false)
-
-  useEffect(() => {
-    onFilterChange("showHidden", (params) => {
-      if (!showHidden) {
-        params.set("hidden", "false")
-      }
-    })
-  }, [showHidden])
-
-  useEffect(() => {
-    if (selectedTags.length !== tagsShow.length) {
-      onTagsChange(selectedTags)
-    }
-  }, [tags])
-
   const handleTagToggle = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -58,25 +31,7 @@ export default function NoteFilterForm({
       ? [...selectedTags, tag]
       : selectedTags.filter((t) => t !== tag)
 
-    setTagsShow(next)
     onTagsChange(next)
-  }
-
-  const [sort, setSort] = useState("-createdAt")
-  const handleSortChange = (
-    e: React.ChangeEvent<HTMLSelectElement>
-  ) => {
-    const value = e.target.value
-    setSort(value)
-    onFilterChange("sort", (params) => {
-      params.set("_sort", value)
-    })
-  }
-
-  const handleShowHiddenChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    setShowHidden(e.target.checked)
   }
 
   return (
@@ -91,7 +46,7 @@ export default function NoteFilterForm({
           type="text"
           placeholder="Search"
           value={search}
-          onChange={handleSearchChange}
+          onChange={(e) => onSearchChange(e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
         />
       </div>
@@ -141,7 +96,7 @@ export default function NoteFilterForm({
         <select
           id="sort-select"
           value={sort}
-          onChange={handleSortChange}
+          onChange={(e) => onSortChange(e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
         >
           <option value="-createdAt">Newest first</option>
@@ -153,7 +108,7 @@ export default function NoteFilterForm({
           <input
             type="checkbox"
             checked={showHidden}
-            onChange={handleShowHiddenChange}
+            onChange={(e) => onShowHiddenChange(e.target.checked)}
             className="w-4 h-4 rounded border-gray-300 accent-blue-600 cursor-pointer"
           />
           Show Hidden

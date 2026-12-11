@@ -1,32 +1,50 @@
 import NoteFilterForm from "../forms/NoteFilterForm"
 import NotesList from "../note/NotesList"
-import type { NoteFilters } from "../application/types"
+import { useInfiniteQuery } from "@tanstack/react-query"
+import { fetchNotes } from "../application/api"
 import { useMemo, useState } from "react"
 import { useAuthContext } from "../hooks/useAuthContext"
+import { useDebounce } from "../hooks/useDebounce"
 import { Link } from "react-router"
 
 export default function NotesPages() {
   const { user } = useAuthContext()
 
-  const [tagFilter, setTagFilter] = useState<string[]>([])
-  const [allTags, setAllTags] = useState<string[]>([])
+  const [search, setSearch] = useState("")
+  const [showHidden, setShowHidden] = useState(false)
+  const [sort, setSort] = useState("")
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
 
-  const [filters, setFilters] = useState<NoteFilters>({
-    authorId: (params) => params.set("author_id", user!.id),
+  const params = new URLSearchParams({ author_id: user!.id })
+  const title = useDebounce(search.trim(), 300)
+  if (title) params.set("title:contains", title)
+  if (!showHidden) params.set("hidden", "false")
+  if (sort) params.set("_sort", sort)
+
+  const {
+    data,
+    error,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["notes", params.toString()] as const,
+    queryFn: fetchNotes,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.nextPage,
   })
 
-  const query = useMemo(() => {
-    const params = new URLSearchParams()
-    Object.values(filters).forEach((foo) => foo(params))
-    return params.toString()
-  }, [filters])
+  const { notes, tags } = useMemo(() => {
+    const notes = data?.pages.flatMap((page) => page.notes) ?? []
+    const tags = Array.from(new Set(notes.flatMap((note) => note.tags)))
+    return { notes, tags }
+  }, [data])
 
-  const handleFilterChange = (
-    filter: string,
-    foo: (params: URLSearchParams) => void
-  ) => {
-    setFilters((prev) => ({ ...prev, [filter]: foo }))
-  }
+  const activeTags = useMemo(
+    () => selectedTags.filter((tag) => tags.includes(tag)),
+    [selectedTags, tags]
+  )
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a] font-sans antialiased p-6">
@@ -46,17 +64,27 @@ export default function NotesPages() {
         <div className="flex items-start gap-6">
           <div className="flex-1 min-w-0">
             <NotesList
-              query={query}
-              tagFilter={tagFilter}
-              onAvailableTagsChange={setAllTags}
+              notes={notes}
+              tagFilter={activeTags}
+              error={error}
+              isLoading={isLoading}
+              fetchNextPage={fetchNextPage}
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
             />
           </div>
 
           <div className="w-70 shrink-0 sticky top-6">
             <NoteFilterForm
-              onFilterChange={handleFilterChange}
-              onTagsChange={setTagFilter}
-              tags={allTags}
+              search={search}
+              onSearchChange={setSearch}
+              showHidden={showHidden}
+              onShowHiddenChange={setShowHidden}
+              sort={sort || "-createdAt"}
+              onSortChange={setSort}
+              tags={tags}
+              selectedTags={activeTags}
+              onTagsChange={setSelectedTags}
             />
           </div>
         </div>

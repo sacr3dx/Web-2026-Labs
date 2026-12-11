@@ -1,6 +1,5 @@
-import { useEffect, useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import {
-  useInfiniteQuery,
   useMutation,
   useQueryClient,
   type InfiniteData,
@@ -9,47 +8,29 @@ import NoteCard from "./NoteCard"
 import type { Note } from "../application/types"
 import {
   deleteNotes,
-  fetchNotes,
   type NotesPage,
 } from "../application/api"
 
 interface Props {
-  query: string
+  notes: Note[]
   tagFilter: string[]
-  onAvailableTagsChange: (tags: string[]) => void
+  error: Error | null
+  isLoading: boolean
+  fetchNextPage: () => void
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
 }
 
 export default function NotesList({
-  query,
+  notes,
   tagFilter,
-  onAvailableTagsChange,
+  error,
+  isLoading,
+  fetchNextPage,
+  hasNextPage,
+  isFetchingNextPage,
 }: Props) {
   const queryClient = useQueryClient()
-
-  const {
-    isLoading,
-    error,
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["notes", query] as const,
-    queryFn: fetchNotes,
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
-  })
-
-  const notes = useMemo(
-    () => data?.pages.flatMap((page) => page.notes) ?? [],
-    [data]
-  )
-
-  useEffect(() => {
-    onAvailableTagsChange(
-      Array.from(new Set(notes.flatMap((note) => note.tags)))
-    )
-  }, [notes, onAvailableTagsChange])
 
   const { mutate: removeNotes, error: deleteError } =
     useMutation({
@@ -91,12 +72,18 @@ export default function NotesList({
       },
     })
 
-  const filterNotes = (notes: Note[]): Note[] =>
-    tagFilter.length
-      ? notes.filter((note) =>
-          note.tags.some((tag) => tagFilter.includes(tag))
-        )
-      : notes
+  const handleDelete = useCallback(
+    (id: Note["id"]) => removeNotes([id]),
+    [removeNotes]
+  )
+
+  const visibleNotes = useMemo(() => {
+    if (tagFilter.length === 0) return notes
+
+    return notes.filter((note) =>
+      note.tags.some((tag) => tagFilter.includes(tag))
+    )
+  }, [notes, tagFilter])
 
   return (
     <>
@@ -115,17 +102,17 @@ export default function NotesList({
         <p className="text-gray-500">
           You have no notes yet
         </p>
-      ) : filterNotes(notes).length === 0 ? (
+      ) : visibleNotes.length === 0 ? (
         <p className="text-gray-500">
           No notes match the selected filters
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          {filterNotes(notes).map((note) => (
+          {visibleNotes.map((note) => (
             <NoteCard
               key={note.id}
               note={note}
-              onDelete={() => removeNotes([note.id])}
+              onDelete={handleDelete}
             />
           ))}
 

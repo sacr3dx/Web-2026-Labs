@@ -25,11 +25,6 @@ export type CreateNoteFormValues = {
   tags: string
 }
 
-export type NoteFilters = Record<
-  string,
-  (params: URLSearchParams) => void
->
-
 export type LoginFormValues = {
   email: string
   password: string

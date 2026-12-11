@@ -1,15 +1,13 @@
+import { memo } from "react"
 import { useNavigate } from "react-router"
 import type { Note } from "../application/types"
 
 interface Props {
   note: Note
-  onDelete: () => void
+  onDelete: (id: Note["id"]) => void
 }
 
-export default function NoteCard({
-  note,
-  onDelete,
-}: Props) {
+const NoteCard = memo(function NoteCard({ note, onDelete }: Props) {
   const navigate = useNavigate()
 
   return (
@@ -45,7 +43,7 @@ export default function NoteCard({
         type="button"
         onClick={(e) => {
           e.stopPropagation()
-          onDelete()
+          onDelete(note.id)
         }}
         className="absolute top-2 right-2 px-2 py-1 text-xs font-medium text-white bg-red-500 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-red-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400"
       >
@@ -53,4 +51,6 @@ export default function NoteCard({
       </button>
     </div>
   )
-}
+})
+
+export default NoteCard
