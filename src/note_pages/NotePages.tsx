@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { fetchNotes } from "../application/api"
 import { useMemo, useState } from "react"
 import { useAuthContext } from "../hooks/useAuthContext"
+import { useDebounce } from "../hooks/useDebounce"
 import { Link } from "react-router"
 
 export default function NotesPages() {
@@ -15,7 +16,7 @@ export default function NotesPages() {
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
   const params = new URLSearchParams({ author_id: user!.id })
-  const title = search.trim()
+  const title = useDebounce(search.trim(), 300)
   if (title) params.set("title:contains", title)
   if (!showHidden) params.set("hidden", "false")
   if (sort) params.set("_sort", sort)
