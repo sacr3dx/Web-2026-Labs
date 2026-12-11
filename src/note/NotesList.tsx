@@ -1,3 +1,4 @@
+import { useCallback } from "react"
 import {
   useMutation,
   useQueryClient,
@@ -71,6 +72,11 @@ export default function NotesList({
       },
     })
 
+  const handleDelete = useCallback(
+    (id: Note["id"]) => removeNotes([id]),
+    [removeNotes]
+  )
+
   const filterNotes = (notes: Note[]): Note[] =>
     tagFilter.length
       ? notes.filter((note) =>
@@ -105,7 +111,7 @@ export default function NotesList({
             <NoteCard
               key={note.id}
               note={note}
-              onDelete={() => removeNotes([note.id])}
+              onDelete={handleDelete}
             />
           ))}
 
