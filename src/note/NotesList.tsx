@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import {
   useMutation,
   useQueryClient,
@@ -77,12 +77,13 @@ export default function NotesList({
     [removeNotes]
   )
 
-  const filterNotes = (notes: Note[]): Note[] =>
-    tagFilter.length
-      ? notes.filter((note) =>
-          note.tags.some((tag) => tagFilter.includes(tag))
-        )
-      : notes
+  const visibleNotes = useMemo(() => {
+    if (tagFilter.length === 0) return notes
+
+    return notes.filter((note) =>
+      note.tags.some((tag) => tagFilter.includes(tag))
+    )
+  }, [notes, tagFilter])
 
   return (
     <>
@@ -101,13 +102,13 @@ export default function NotesList({
         <p className="text-gray-500">
           You have no notes yet
         </p>
-      ) : filterNotes(notes).length === 0 ? (
+      ) : visibleNotes.length === 0 ? (
         <p className="text-gray-500">
           No notes match the selected filters
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          {filterNotes(notes).map((note) => (
+          {visibleNotes.map((note) => (
             <NoteCard
               key={note.id}
               note={note}

@@ -41,7 +41,10 @@ export default function NotesPages() {
     return { notes, tags }
   }, [data])
 
-  const activeTags = selectedTags.filter((tag) => tags.includes(tag))
+  const activeTags = useMemo(
+    () => selectedTags.filter((tag) => tags.includes(tag)),
+    [selectedTags, tags]
+  )
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a] font-sans antialiased p-6">
